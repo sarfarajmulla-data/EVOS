@@ -1,48 +1,44 @@
-# EVOS: know the power your charging stations need next
+# EVOS — understand what your charging network may need next
 
-**Electric Vehicles Operations & Sustainability.** A web app for EV charging
-station companies, with a separate view for drivers, and a machine learning
-model that forecasts each station's power demand for the next hour.
+**Electric Vehicles Operations & Sustainability** brings station-load
+forecasting, a charging-station directory, and EV operations simulations into
+one web app, with a separate, simpler view for drivers.
 
 [![CI](https://github.com/sarfarajmulla-data/EVOS/actions/workflows/ci.yml/badge.svg)](https://github.com/sarfarajmulla-data/EVOS/actions/workflows/ci.yml)
 
-![EVOS home page with a forecast from the model](docs/images/home.png)
+![EVOS home page showing the station network and a research forecast](docs/images/home.png)
 
-> **Read this first.** The model is a **research model**. It was trained and
-> tested on eight charging stations in Shanghai using 2024 data, and the app
-> replays that data. It is **not** reading live chargers, and it has **no
-> forecast for any Indian station**. Fleet, battery and energy screens are
-> simulations. Details: [research gaps](docs/RESEARCH_GAPS.md).
+> **Important:** Forecasting is a research feature, not a live operational
+> service. The model uses session-derived data from eight stations in Shanghai
+> during 2024; the app can replay those historical forecasts, but it does not
+> read live chargers and has no forecast for an Indian station. Fleet, battery,
+> and energy-planning screens are simulations. See the [model card](ml/docs/MODEL_CARD.md)
+> and [data register](ml/docs/DATASET_REGISTER.md) for scope and provenance.
 
 **Contents:** [The problem](#the-problem) · [What you get](#what-you-get) ·
-[Run it](#run-it) · [How the model works](#how-the-model-works) ·
-[Results](#results) · [Examples](#examples) · [Architecture](#architecture) ·
-[Research gaps](#research-gaps) · [Documentation](#documentation) ·
+[Run it](#run-it) · [Research challenges](#research-challenges-and-how-we-handled-them) ·
+[Model and results](#model-and-results) · [Architecture](#architecture) ·
+[Checks](#checks) · [Documentation](#documentation) ·
 [Licence and data](#licence-and-data)
 
 ## The problem
 
-A company that runs charging stations has to keep track of every station and
-charger, and it pays for the power its stations draw. Demand moves quickly: a
-taxi hub can double its load in under an hour. EVOS puts the records and a
-short-range forecast in one place:
-
-* Which stations do we run, and which chargers are working?
-* How much power will each station, and the whole network, need in 15, 30, 45
-  and 60 minutes?
-* Which vehicle charges where, and will it be ready before it leaves?
+Charging operators need a clear view of station demand, charger availability,
+and vehicle readiness. Drivers need useful station information without the
+operator controls. EVOS puts these workflows in one place while distinguishing
+historical research forecasts from simulated operations data.
 
 ## What you get
 
-### For charging companies
+### Operator workspace
 
 | Page | What it does | Data behind it |
 |---|---|---|
-| Network | Total power needed in the next hour and every station at a glance | Model on replayed research data |
-| Stations and chargers | Add, edit and remove stations and chargers; mark faults | Your register (samples until you save) |
-| Load forecast | One station: forecast, what actually happened, typical miss | Model, run when you ask |
-| Fleet charging | Depot overview by station, fleet, scheduler, what-if scenarios | Simulation |
-| Energy and Service | Solar, storage, cost, emissions, battery health, alerts, maintenance | Simulation |
+| Network | Station overview and next-hour demand context | Historical research-data replay |
+| Stations and chargers | Maintain station records and mark charger faults | Station register |
+| Load forecast | Compare a station's 15–60 minute forecast with observed history | Research model and replayed data |
+| Fleet charging | Review fleet readiness, scheduling, and what-if scenarios | Simulation |
+| Energy and service | Explore solar, storage, costs, emissions, battery health, and alerts | Simulation |
 
 ![Network page](docs/images/network.png)
 
@@ -52,9 +48,9 @@ short-range forecast in one place:
 
 ### For drivers
 
-A separate, simpler view with only what a driver needs: your charge and when you
-will be ready, where to find a charger, and a directory of 1,872 Indian
-stations. No company controls appear in it.
+A separate view focused on charge status, expected readiness, and finding a
+charger. It includes a directory of 1,872 Indian stations; directory entries
+are not evidence of station usage or forecast availability.
 
 ![Driver view](docs/images/driver.png)
 
@@ -118,63 +114,54 @@ forecasts are unavailable. Full steps and fixes for common problems:
 [getting started](docs/GETTING_STARTED.md). A tour of each page:
 [user guide](docs/USER_GUIDE.md).
 
-## How the model works
+## Research challenges and how we handled them
 
-It predicts a number (kW) from a time series, using **Random Forest
-regression**.
+EVOS was shaped by the limits of the available evidence, not by treating every
+missing feature as a model research gap. These are the data and evaluation
+problems we encountered and the decisions made in response.
 
-1. **Look back seven days:** 672 readings, one every 15 minutes.
-2. **Turn them into 14 clues:** power now, 15 minutes and 1 hour ago; the coming
-   hour as it looked yesterday and last week; recent averages; time of day and
-   day of week.
-3. **Ask 100 decision trees** how much the power will change in each of the next
-   four quarter hours, and average their answers.
+| Challenge encountered | How EVOS handled it |
+|---|---|
+| **Session records can leak future information.** A completed session's total energy and duration are not known while a vehicle is still charging. | An earlier model version used history that could not have been known at forecast time. We withdrew that result and rebuilt the input history as-of each forecast time; the final model uses this causal history. Details are in the [ML guide](docs/ML.md) and [independent evaluation](ml/reports/independent_evaluation_report.md). |
+| **The available load data is not metered.** MP-EVData derives interval power from charging sessions. | We use it as a clearly labelled research proxy, not real-time telemetry. The README and model card state the assumption, and we do not describe the reported error as performance on meter data. |
+| **No public Indian station-load history was found in the research.** A station directory provides locations, not power readings. | We used the available Shanghai dataset to evaluate the forecasting method, kept the Indian directory separate from the model dataset, and make no Indian forecast or transfer claim. |
+| **The source combines different station types and units.** Two MP-EVData stations report swap counts rather than power. | We limited the power-forecast experiment to the eight stations with kW targets and documented the excluded records and source decisions in the [dataset register](ml/docs/DATASET_REGISTER.md). |
+| **A strong result against one simple baseline can be misleading.** | We evaluated chronologically against persistence, previous-day, previous-week, and linear-regression baselines. We also report the weighted baseline mix reviewed alongside the final result instead of presenting the forest's score alone. |
 
-The history is built **as it would have been known at that moment**. A car still
-plugged in has no end time yet, so its power is estimated; no information from
-the future is used. Full explanation, formulas and the comparison models:
-[machine learning guide](docs/ML.md).
+### What the evidence does—and does not—show
 
-## Results
+The final model is trained on eight selected Shanghai stations from January to
+October 2024 and evaluated on November–December 2024. The test period was
+excluded from model training, but it had been seen during review of earlier
+versions; these figures are therefore not a pristine first-look evaluation.
+The targets remain session-derived, and transfer to other regions or unseen
+stations has not been demonstrated. See the [full model report](ml/docs/FINAL_MODEL_REPORT.md)
+for the evaluation history and per-station results.
 
-Average miss in kW on November and December 2024, months the model never trained
-on. Lower is better.
+## Model and results
+
+The research model, `evos-mh-1.2.0`, is a multi-output **Random Forest
+regressor**. It uses 672 consecutive 15-minute observations (seven days) to
+predict average station power for the next 15, 30, 45, and 60 minutes. The input
+history is reconstructed as it would have been known at forecast time; power
+for sessions still in progress must be estimated.
+
+Average absolute error (MAE) on November–December 2024, in kW. Lower is better.
 
 | Method | Overall | 15 / 30 / 45 / 60 min |
-|---|---|---|
-| **Random Forest (ours)** | **79.3** | 67 / 79 / 85 / 87 |
+|---|---:|---|
+| **Random Forest** | **79.3** | **67 / 79 / 85 / 87** |
 | Same time yesterday | 103.1 | 103 / 103 / 103 / 103 |
 | Linear Regression | 103.6 | 81 / 111 / 119 / 104 |
 | Same time last week | 105.8 | 106 / 106 / 106 / 106 |
-| No change from now | 173.3 | 110 / 156 / 196 / 230 |
+| Persistence (no change) | 173.3 | 110 / 156 / 196 / 230 |
 
-**Be fair when quoting this.** A weighted mix of the three simple rules, tried in
-review, scored 80.7 kW. That is a tie. The forest is clearly ahead mainly at 15
-minutes.
-
-## Examples
-
-Real responses from the service, station A2 (a taxi charging hub). Full request
-and response formats: [API reference](docs/API.md).
-
-```powershell
-curl.exe "http://127.0.0.1:8000/v1/infer/mpev:A2?at=2024-11-20T09:00"
-```
-
-**A close one** (20 November, 09:00, drawing 403 kW):
-
-| | +15 min | +30 min | +45 min | +60 min |
-|---|---|---|---|---|
-| Forecast (kW) | 311 | 266 | 241 | 234 |
-| Actual (kW) | 307 | 230 | 227 | 243 |
-
-**A bad miss** (18 December, 08:00, all eight stations, drawing 866 kW). The
-morning rush arrived harder than the model expected:
-
-| | +15 min | +30 min | +45 min | +60 min |
-|---|---|---|---|---|
-| Forecast (kW) | 774 | 765 | 768 | 789 |
-| Actual (kW) | 922 | 1092 | 1155 | 1054 |
+**Interpret the score in context:** a weighted mix of the three simple rules
+scored 80.7 kW, effectively level with the forest (79.3 kW; the reported 95%
+interval for the difference includes no advantage). The forest's clearest
+advantage is at 15 minutes; at 60 minutes the mix did slightly better. Full
+methodology, station-level results, and caveats are in the
+[final report](ml/docs/FINAL_MODEL_REPORT.md).
 
 ## Architecture
 
@@ -196,19 +183,32 @@ design decisions.
 **Security:** there is **no sign-in**. Keep both programs on your own computer.
 Read [SECURITY.md](SECURITY.md) before putting this on any network.
 
-## Research gaps
+## Technology
 
-| Gap | What it means |
-|---|---|
-| No public 15-minute load data from Indian stations | No forecast for India, and no way to test one |
-| Power is calculated from charging sessions, not metered | Accuracy figures carry that assumption |
-| No live telemetry (OCPP or meters) | The app replays 2024 instead of running live |
-| Eight stations, one city, one year | Transfer to other places is unproven; small residential stations do worse |
-| No prediction ranges, holidays or weather | Sudden peaks are missed, as in the example above |
-| No link between data-provider station IDs and directory IDs | A history cannot be attached to a real Indian station |
+- **Web app:** React 19, TypeScript, Vite, Tailwind CSS
+- **App backend:** Node.js ESM
+- **Forecast service:** Python 3.12+, FastAPI, scikit-learn
+- **Model:** multi-output Random Forest with a saved Joblib artifact
 
-Each gap, what it blocks and what data would close it:
-[research gaps](docs/RESEARCH_GAPS.md).
+## Checks
+
+Run the project checks from the relevant directories. These are also run by
+GitHub Actions on pull requests.
+
+In `ml/`:
+
+```powershell
+.\.venv\Scripts\python -m ruff check .
+.\.venv\Scripts\python -m pytest -q
+```
+
+In `app/`:
+
+```powershell
+corepack pnpm exec tsc --noEmit -p .
+corepack pnpm run build
+node --test backend/tests/register.test.mjs
+```
 
 ## Repository layout
 
@@ -229,12 +229,13 @@ EVOS/
 | [System design](docs/ARCHITECTURE.md) | How the parts fit and why |
 | [API reference](docs/API.md) | Every endpoint, with examples |
 | [Machine learning guide](docs/ML.md) | Data, features, algorithm, evaluation |
-| [Research gaps](docs/RESEARCH_GAPS.md) | What is missing and what would fix it |
 | [Security](SECURITY.md) | What is and is not protected |
 | [Contributing](CONTRIBUTING.md) | Making changes and running checks |
 | [Beginner's guide to the model](ml/docs/BEGINNER_GUIDE.md) | No ML background needed |
 | [Model card](ml/docs/MODEL_CARD.md) and [final report](ml/docs/FINAL_MODEL_REPORT.md) | Intended use and full results |
 | [Dataset register](ml/docs/DATASET_REGISTER.md) | Every data source considered |
+| [Dataset research report](ml/reports/dataset_research_report.md) | Sources investigated and why they were or were not used |
+| [Independent evaluation](ml/reports/independent_evaluation_report.md) | Leakage audit, reproducibility checks, and evaluation caveats |
 
 ## Licence and data
 
