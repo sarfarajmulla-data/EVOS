@@ -1,0 +1,507 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --radius-xl: 1rem;
+  --color-deep: #0b1220;
+  --color-deep2: #111c2e;
+  --color-soft: #f4f6f8;
+  --color-ink: #111827;
+  --color-muted: #526174;
+  --color-cyan: #18b7c9;
+  --color-teal: #1f7a6d;
+  --color-mint: #ddf5f1;
+  --color-line: #dfe5ec;
+  --color-warn: #c58b35;
+  --color-err: #a53b39;
+  --color-ok: #226550;
+  /* Semantic surfaces and ink for tones (status badges, notices, callouts). */
+  --color-ok-soft: #e3f2ec;
+  --color-warn-soft: #f8eedd;
+  --color-warn-ink: #8a5f1f;
+  --color-err-soft: #f6e3e2;
+  --color-info-soft: #e2f4f7;
+  --color-info-ink: #0d7584;
+  --color-line-strong: #b8c6d6;
+  --color-cyan-hover: #2cc8d9;
+  --color-idle: #9fb3c8;
+  --shadow-card: 0 1px 2px rgba(11, 18, 32, 0.05), 0 12px 32px -24px rgba(11, 18, 32, 0.28);
+  --shadow-pop: 0 24px 60px -20px rgba(11, 18, 32, 0.45), 0 2px 6px rgba(11, 18, 32, 0.08);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-soft);
+}
+::selection {
+  color: var(--color-deep);
+  background: rgba(24, 183, 201, 0.24);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-soft);
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid var(--color-soft);
+  border-radius: 999px;
+  background: #b9c8d6;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8fa5b8;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+section[id] {
+  scroll-margin-top: 72px;
+}
+:focus-visible {
+  outline: 2px solid #0e8797;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ============ EVOS motion system ============
+   One set of durations and easings, used everywhere:
+   --dur-1 micro (hover/press) · --dur-2 controls (tabs, menus, toggles) · --dur-3 panels/drawers
+   --dur-4 section reveals · --dur-5 data morphs (charts, numbers).
+   Entrances ease-out; state changes ease-in-out. Movement distance is small (4–16px). */
+:root {
+  --dur-1: 140ms;
+  --dur-2: 200ms;
+  --dur-3: 280ms;
+  --dur-4: 520ms;
+  --dur-5: 600ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --shift-s: 4px;
+  --shift-m: 10px;
+  --shift-l: 16px;
+}
+
+/* Smooth default transitions for interactive elements (colour/border/shadow only — no layout). */
+@layer base {
+  /* Grid children may shrink below their content width (prevents chart/table overflow on phones). */
+  main .grid > * {
+    min-width: 0;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--dur-1);
+    transition-timing-function: var(--ease-out);
+  }
+}
+.hero-img {
+  animation: heroIn 1600ms var(--ease-out) both;
+}
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    scale: 1.06;
+  }
+  to {
+    opacity: 0.7;
+    scale: 1;
+  }
+}
+
+/* Route transitions via View Transitions API */
+::view-transition-old(root) {
+  animation: vtOut var(--dur-2) var(--ease-io) both;
+}
+::view-transition-new(root) {
+  animation: vtIn var(--dur-3) var(--ease-out) both;
+}
+@keyframes vtOut {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--shift-s) * -1));
+  }
+}
+@keyframes vtIn {
+  from {
+    opacity: 0;
+  }
+}
+.vt-sidebar {
+  view-transition-name: evos-sidebar;
+}
+.vt-topbar {
+  view-transition-name: evos-topbar;
+}
+.vt-nav-indicator {
+  view-transition-name: evos-nav-indicator;
+}
+::view-transition-group(evos-nav-indicator) {
+  animation-duration: var(--dur-3);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(evos-sidebar),
+::view-transition-new(evos-sidebar),
+::view-transition-old(evos-topbar),
+::view-transition-new(evos-topbar) {
+  animation: none;
+}
+
+/* Content swaps inside a page (tabs, filters, selected station). */
+.swap {
+  animation: swapIn var(--dur-3) var(--ease-out) both;
+}
+@keyframes swapIn {
+  from {
+    opacity: 0;
+    translate: 0 var(--shift-m);
+  }
+}
+/* Lines draw themselves in once; needs pathLength="1" on the path. */
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 900ms var(--ease-out) both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swap,
+  .draw {
+    animation: none;
+  }
+}
+
+/* Staggered entrance for page sections (app). Only the first 8 children stagger. */
+.stagger > * {
+  animation: rise var(--dur-4) var(--ease-out) both;
+}
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+.stagger > *:nth-child(5) { animation-delay: 200ms; }
+.stagger > *:nth-child(6) { animation-delay: 240ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 280ms; }
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--shift-m));
+  }
+}
+
+/* Row entrance after filter/sort change */
+.row-in {
+  animation: rowIn var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 22ms);
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--shift-s));
+  }
+}
+
+/* Highlight a value that just changed (cause → effect) */
+.flash {
+  animation: flash 1100ms var(--ease-out);
+}
+@keyframes flash {
+  0% {
+    background-color: rgba(24, 183, 201, 0.22);
+    box-shadow: 0 0 0 4px rgba(24, 183, 201, 0.22);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+/* Chart reveal: wipe from left once on mount; later data changes morph instead. */
+.chart-reveal {
+  animation: wipe 700ms var(--ease-out) both;
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.chart-morph path {
+  transition:
+    d var(--dur-5) var(--ease-io),
+    opacity var(--dur-2) var(--ease-out);
+}
+.chart-morph line,
+.chart-morph text {
+  transition:
+    y1 var(--dur-5) var(--ease-io),
+    y2 var(--dur-5) var(--ease-io),
+    y var(--dur-5) var(--ease-io);
+}
+
+/* Gantt bars glide when the schedule changes */
+.gantt-bar {
+  transition:
+    left var(--dur-5) var(--ease-io),
+    width var(--dur-5) var(--ease-io),
+    background-color var(--dur-2),
+    box-shadow var(--dur-2),
+    transform var(--dur-1);
+}
+
+/* Popover / menu */
+.pop-in {
+  animation: popIn var(--dur-2) var(--ease-out) both;
+  transform-origin: top center;
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--shift-s) * -1)) scale(0.98);
+  }
+}
+.toast-out {
+  animation: toastOut var(--dur-2) var(--ease-io) forwards;
+}
+@keyframes toastOut {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* Buttons: subtle lift on hover for raised variants */
+.btn-lift:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -8px rgba(11, 18, 32, 0.35);
+}
+.btn-lift:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+/* Cards that act as links */
+.lift-card {
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out),
+    border-color var(--dur-2);
+}
+.lift-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -18px rgba(11, 18, 32, 0.3);
+  border-color: #c4d1de;
+}
+
+/* Section reveal: content is visible by default; only hidden once JS opts in. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(var(--shift-l));
+  transition:
+    opacity var(--dur-4) var(--ease-out),
+    transform var(--dur-4) var(--ease-out);
+  transition-delay: calc(var(--d, 0) * 70ms);
+}
+.js .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+.route-enter {
+  animation: routeIn 240ms var(--ease-out);
+}
+@keyframes routeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.fade-in {
+  animation: fadeIn 200ms var(--ease-out);
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 700ms var(--ease-out) forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.flow {
+  stroke-dasharray: 4 10;
+  animation: flow 2.4s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+.toast-in {
+  animation: toastIn 220ms var(--ease-out);
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Command palette: backdrop fades, dialog settles from slightly above. */
+.palette-in {
+  animation: paletteIn var(--dur-3) var(--ease-out) both;
+}
+@keyframes paletteIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--shift-m) * -1)) scale(0.985);
+  }
+}
+/* Live-data indicator: a soft halo, never a blinking dot. */
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+  animation: halo 2.8s var(--ease-out) infinite;
+}
+@keyframes halo {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  @media (max-width: 639px) {
+    .hero-img {
+      animation-duration: 900ms;
+    }
+  }
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .route-enter,
+  .fade-in,
+  .toast-in,
+  .toast-out,
+  .stagger > *,
+  .row-in,
+  .hero-img,
+  .chart-reveal,
+  .pop-in,
+  .palette-in,
+  .flash {
+    animation: none !important;
+  }
+  .live-dot::after {
+    animation: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .btn-lift:hover,
+  .lift-card:hover {
+    transform: none;
+  }
+  .draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .flow {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* site */
+.site-enter {
+  animation: rise 700ms var(--ease-out) both;
+}
+.site-enter-late {
+  animation-delay: 140ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-enter {
+    animation: none;
+  }
+}
+
+/* Operator pages */
+.rise { animation: rise var(--dur-4) var(--ease-out) both; }
+.bar { transition: height var(--dur-5) var(--ease-io); }
+.grow { transform-origin: left; animation: grow 900ms var(--ease-out) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.hero-panel {
+  background-image: radial-gradient(90% 140% at 100% 0%, rgba(24, 183, 201, 0.22), transparent 60%);
+}
+
+/* Public pages: the hero enters once; accuracy bars grow and a progress line
+   fills as you scroll. Browsers without scroll timelines show them complete. */
+.hero-copy > * { animation: rise 700ms var(--ease-out) both; }
+.hero-copy > :nth-child(2) { animation-delay: 90ms; }
+.hero-copy > :nth-child(3) { animation-delay: 180ms; }
+.hero-card { animation: rise 900ms var(--ease-out) 160ms both; }
+.nav-link { background: linear-gradient(currentColor, currentColor) bottom 8px left / 0 1px no-repeat; transition: background-size 220ms var(--ease-out), color 150ms; }
+.nav-link:hover, .nav-link[aria-current] { background-size: 100% 1px; }
+.scroll-progress { transform-origin: left; transform: scaleX(0); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .grow { animation-timeline: view(); animation-range: entry 0% cover 30%; }
+    .scroll-progress { animation: progress linear both; animation-timeline: scroll(root); }
+  }
+}
+@keyframes progress { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy > *, .hero-card, .rise, .grow { animation: none; }
+  .bar { transition: none; }
+}
+
+/* The default ring is too faint on the dark bands. */
+.bg-deep :focus-visible, footer :focus-visible { outline-color: var(--color-cyan-hover); }
