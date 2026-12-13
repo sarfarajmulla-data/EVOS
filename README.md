@@ -60,8 +60,15 @@ stations. No company controls appear in it.
 
 ## Run it
 
-You need **git**, **Node 22 or newer** and **Python 3.12 or newer**. Commands are
-PowerShell; on macOS or Linux use `.venv/bin/python` instead.
+You need **git**, **Node 22 or newer** and **64-bit Python 3.12 or newer**.
+Commands are PowerShell; on macOS or Linux use `.venv/bin/python` instead.
+
+Check your Python first. It must print `64`; 32-bit Python cannot install the
+scientific packages:
+
+```powershell
+python -c "import struct; print(struct.calcsize('P') * 8)"
+```
 
 ```powershell
 git clone https://github.com/sarfarajmulla-data/EVOS.git

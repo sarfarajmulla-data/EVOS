@@ -6,7 +6,7 @@
 |---|---|---|
 | git | any recent | clone the repository |
 | Node.js | 22 or newer | web app and backend (`corepack` provides pnpm) |
-| Python | 3.12 or newer | model service; the saved model needs scikit-learn 1.10 |
+| Python | 3.12 or newer, **64-bit** | model service; the saved model needs scikit-learn 1.10 |
 | Internet | once | install packages and download the research data |
 
 ## 1. Model service
@@ -96,6 +96,7 @@ You should get four predictions with `model_version` `evos-mh-1.2.0`.
 
 | What you see | Cause and fix |
 |---|---|
+| Install fails with `Unknown compiler(s)` or builds `.tar.gz` files | Your Python is 32-bit. Install 64-bit Python and create `.venv` with it (`py -0p` lists what you have) |
 | "The forecasting service is off" | Start `scripts/start_api.py` in `ml` |
 | "The research data is not downloaded" | Run `scripts/get_data.py` in `ml` |
 | Station cards say "loading" for a while | First use after start; wait a few seconds |
